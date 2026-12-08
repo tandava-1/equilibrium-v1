@@ -2,7 +2,7 @@
 
 ## Current state
 
-_Last updated 2026-11-01 06:53 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
+_Last updated 2026-12-09 02:11 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
 
 **What it is.** A local-only reflection app for noticing and handling
 triggered moments. An "I'm triggered" SOS entry (scripts, one-minute
@@ -17,8 +17,8 @@ Two front ends:
   loopback at http://127.0.0.1:4173 (`npm start`). Data lives in the browser's
   localStorage (`equilibrium.local.v1`, schema version 2), unencrypted.
 - **Native iOS** (`ios/`, SwiftUI, iOS 17+), built on 2026-10-17 while the repo was in `~/Codex`.
-  Simulator tests pass; physical device and TestFlight untested. **Not yet
-  committed** (see below).
+  Simulator tests pass; physical device and TestFlight untested. Committed
+  on `away/2026-12-equilibrium` (draft PR, not merged; see below).
 
 GitHub: `tandava-1/equilibrium-v1` (private). Built in
 `~/Codex/equilibrium-v1`; moved to `~/Claude/equilibrium-v1` on 2026-10-31.
@@ -30,8 +30,10 @@ That branch was merged as PR #1, and the nightly review's PR #2 then removed
 some dead code on `main`. So `origin/main` is 4 commits ahead of this branch,
 and local `main` is stale at the initial commit.
 
-**Uncommitted work.** 2 items, left in place: the whole `ios/` folder
-(untracked) and a 4-line addition to `README.md` pointing at it.
+**Away run (8–11 Dec 2026).** Branch `away/2026-12-equilibrium`, cut from
+local `feat/equilibrium-mobile-mvp` (which includes the unpushed CONTEXT.md
+commit), with a draft PR into that branch. It holds the iOS app and README
+pointer, plus a fix for two flaky UI tests. Nothing uncommitted remains.
 
 **Folder map.**
 
@@ -42,7 +44,7 @@ equilibrium-v1/
 │                  ai.js (local rule-based extractor, not AI), styles.css
 ├── server.mjs     loopback static server with strict CSP
 ├── tests/         node:test suites (16 cases)
-├── ios/           SwiftUI app + XcodeGen project.yml (uncommitted)
+├── ios/           SwiftUI app + XcodeGen project.yml (on the away branch)
 ├── docs/
 │   ├── engineering/IMPLEMENTATION.md   schema v2 and the UX decisions applied
 │   ├── product/   empty
@@ -52,7 +54,8 @@ equilibrium-v1/
 
 **Done.** Web MVP from the UX handoff and three concept mockups (capture,
 SOS, progress), schema v2 with provenance and confirmation, 16 tests, CI.
-Native iOS first version (not committed).
+Native iOS first version: 5 model tests + 2 UI tests, all green on the
+iPhone 17 Pro simulator (6 consecutive runs, 9 Dec).
 
 **Deliberately out.** Remote extraction or model choice, automated safety
 classification, region-specific crisis numbers and call actions, four-week
@@ -60,8 +63,11 @@ trend thresholds, reminders, role-play, formal accessibility and usability
 audits. The app must not be relied on to detect or manage emergencies.
 
 **Open questions.**
-- Commit the iOS app on a fresh branch from `origin/main` (rather than on the
-  already-merged `feat/equilibrium-mobile-mvp`) and open a PR?
+- The away PR targets `feat/equilibrium-mobile-mvp`, which is already merged
+  into `main`. To land it, retarget the PR to `main` (it will also carry the
+  CONTEXT.md commit `ee00f51`).
+- iOS UI tests don't clear stored data between runs, so the simulator
+  accumulates test moments (22 after this run's reruns).
 - Nightly review flagged, not fixed: backup import doesn't dedupe IDs within
   one file; `app.js` (about 1,340 lines) has no tests beyond a syntax check.
 - What "Partly" should mean for goal alignment (left out until defined).
@@ -69,7 +75,8 @@ audits. The app must not be relied on to detect or manage emergencies.
 - The UX handoff and mockups the build was based on aren't in the repo; they
   would belong in `docs/design/`.
 
-**Next.** Land the iOS app via a new branch and PR; fix the import dedupe.
+**Next.** Review the away PR; fix the import dedupe; reset app data in UI
+tests (launch argument).
 
 ## Log
 
@@ -98,3 +105,18 @@ alone.
 **Decided:** Committed on the current branch as asked, even though it is
 already merged; these files will need to reach `main` with the iOS work.
 **Next:** See "Next" above.
+
+### 2026-12-09 02:11 IST — Claude Code (Opus 5.5) · Shivank's Mac mini
+**Changed:** Away-run slice. On new branch `away/2026-12-equilibrium`:
+committed `ios/` and the README pointer after checking every file for
+secrets, signing team and personal data (none; bundle ID
+`com.shivank.equilibrium` only) and for network calls (none). Regenerated the
+Xcode project with XcodeGen: no diff. Fixed two flaky UI tests in
+`ios/UITests/FlowTests.swift` (dropped tab tap after launch; typing before
+the reflection field had focus) with retries and bounded waits. Test-only.
+**Decided:** Branched from `feat/equilibrium-mobile-mvp` because the away-run
+backlog names it as base; the PR notes it should be retargeted to `main` to
+land. Two commits: the app as built on 17 Oct, then the test fix, so the
+original work stays reviewable on its own.
+**Next:** Import dedupe (web) on the same branch; then UI tests should start
+from empty data.
