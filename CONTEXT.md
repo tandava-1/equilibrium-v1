@@ -2,7 +2,7 @@
 
 ## Current state
 
-_Last updated 2026-12-09 02:11 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
+_Last updated 2026-12-09 17:05 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
 
 **What it is.** A local-only reflection app for noticing and handling
 triggered moments. An "I'm triggered" SOS entry (scripts, one-minute
@@ -33,7 +33,7 @@ and local `main` is stale at the initial commit.
 **Away run (8–11 Dec 2026).** Branch `away/2026-12-equilibrium`, cut from
 local `feat/equilibrium-mobile-mvp` (which includes the unpushed CONTEXT.md
 commit), with a draft PR into that branch. It holds the iOS app and README
-pointer, plus a fix for two flaky UI tests. Nothing uncommitted remains.
+pointer, a fix for two flaky UI tests, and the web import dedupe fix. Nothing uncommitted remains.
 
 **Folder map.**
 
@@ -43,7 +43,7 @@ equilibrium-v1/
 ├── dist/          the web app source: app.js (UI), model.js (data, routes),
 │                  ai.js (local rule-based extractor, not AI), styles.css
 ├── server.mjs     loopback static server with strict CSP
-├── tests/         node:test suites (16 cases)
+├── tests/         node:test suites (23 cases)
 ├── ios/           SwiftUI app + XcodeGen project.yml (on the away branch)
 ├── docs/
 │   ├── engineering/IMPLEMENTATION.md   schema v2 and the UX decisions applied
@@ -53,7 +53,8 @@ equilibrium-v1/
 ```
 
 **Done.** Web MVP from the UX handoff and three concept mockups (capture,
-SOS, progress), schema v2 with provenance and confirmation, 16 tests, CI.
+SOS, progress), schema v2 with provenance and confirmation, 23 tests, CI.
+Backup import dedupes IDs within one file (web, 9 Dec; iOS already did).
 Native iOS first version: 5 model tests + 2 UI tests, all green on the
 iPhone 17 Pro simulator (6 consecutive runs, 9 Dec).
 
@@ -68,15 +69,14 @@ audits. The app must not be relied on to detect or manage emergencies.
   CONTEXT.md commit `ee00f51`).
 - iOS UI tests don't clear stored data between runs, so the simulator
   accumulates test moments (22 after this run's reruns).
-- Nightly review flagged, not fixed: backup import doesn't dedupe IDs within
-  one file; `app.js` (about 1,340 lines) has no tests beyond a syntax check.
+- Nightly review flagged, not fixed: `app.js` (about 1,340 lines) has no tests beyond a syntax check.
 - What "Partly" should mean for goal alignment (left out until defined).
 - Which region's crisis resources to show.
 - The UX handoff and mockups the build was based on aren't in the repo; they
   would belong in `docs/design/`.
 
-**Next.** Review the away PR; fix the import dedupe; reset app data in UI
-tests (launch argument).
+**Next.** Review the away PR; reset app data in UI tests (launch argument);
+competitor pass on emotion-regulation apps.
 
 ## Log
 
@@ -120,3 +120,18 @@ land. Two commits: the app as built on 17 Oct, then the test fix, so the
 original work stays reviewable on its own.
 **Next:** Import dedupe (web) on the same branch; then UI tests should start
 from empty data.
+
+### 2026-12-09 17:05 IST — Claude Code (Opus 5.5) · Shivank's Mac mini
+**Changed:** Away-run slice, on `away/2026-12-equilibrium` (68f11f8). Web
+backup import now dedupes IDs repeated within one file. Validation and merge
+moved from `dist/app.js` into `dist/model.js` (`validateBackup`,
+`newBackupRecords`, `mergeBackup`); new `tests/backup.test.mjs` (7 cases,
+23 total, all pass; `node --check` passes).
+**Decided:** First copy of a repeated ID wins, the same rule as for IDs
+already saved and as the iOS store. The confirm dialog now says how many
+new moments will be added and how many are skipped, instead of the file's
+raw count (a correctness fix to the existing sentence, not new UX). Empty
+IDs are now rejected, matching iOS. Not checked in a browser: the preview
+tool only reads the shared `~/.claude/launch.json`, which the unattended run
+did not edit.
+**Next:** UI tests start from empty data (launch argument).
