@@ -289,3 +289,75 @@ export const FIELD_LABELS = {
   followUp: "Follow-up",
   tagsText: "Tags",
 };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const BACKUP_TEXT_FIELDS = [
+  "narrative",
+  "title",
+  "context",
+  "trigger",
+  "response",
+  "emotion",
+  "responseGoal",
+  "regulationAttempt",
+];
+// Throws an Error with a user-facing message if `incoming` is not a valid
+// Equilibrium export.
+export function validateBackup(incoming) {
+  if (
+    !incoming ||
+    incoming.version !== 1 ||
+    !Array.isArray(incoming.records) ||
+    !Array.isArray(incoming.checkins)
+  )
+    throw Error("Choose an Equilibrium JSON export.");
+  for (const r of incoming.records) {
+    if (
+      !r ||
+      typeof r.id !== "string" ||
+      !r.id ||
+      !DATE_RE.test(r.occurredAt) ||
+      typeof r.createdAt !== "string" ||
+      (r.tags != null &&
+        (!Array.isArray(r.tags) || r.tags.some((t) => typeof t !== "string")))
+    )
+      throw Error("This backup contains an invalid record.");
+    for (const k of ["intensity", "recoveryMinutes"])
+      if (
+        r[k] != null &&
+        (typeof r[k] !== "number" || !Number.isFinite(r[k]) || r[k] < 0)
+      )
+        throw Error("This backup contains invalid numbers.");
+    for (const k of BACKUP_TEXT_FIELDS)
+      if (r[k] != null && typeof r[k] !== "string")
+        throw Error("This backup contains an invalid field.");
+  }
+  if (incoming.checkins.some((d) => typeof d !== "string" || !DATE_RE.test(d)))
+    throw Error("Invalid check-in dates.");
+}
+// Moments from the backup that are not already present, in file order. An ID
+// already saved, or repeated within the file, keeps its first copy.
+export function newBackupRecords(existing, incoming) {
+  const ids = new Set(existing.map((r) => r.id));
+  return incoming.records.filter((r) => {
+    if (ids.has(r.id)) return false;
+    ids.add(r.id);
+    return true;
+  });
+}
+// Returns the merged data; does not mutate `data`.
+export function mergeBackup(data, incoming) {
+  return {
+    ...data,
+    records: [
+      ...data.records,
+      ...newBackupRecords(data.records, incoming).map(migrateRecord),
+    ],
+    checkins: [...new Set([...data.checkins, ...incoming.checkins])],
+    goal:
+      !data.goal && typeof incoming.goal === "string" ? incoming.goal : data.goal,
+    practice:
+      !data.practice && typeof incoming.practice === "string"
+        ? incoming.practice
+        : data.practice,
+  };
+}

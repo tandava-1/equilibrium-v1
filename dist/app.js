@@ -14,6 +14,9 @@ import {
   toHash,
   migrateRecord,
   FIELD_LABELS,
+  validateBackup,
+  newBackupRecords,
+  mergeBackup,
 } from "./model.js";
 import { extractIncidentStub } from "./ai.js";
 const $ = (s) => document.querySelector(s),
@@ -1242,61 +1245,15 @@ async function importBackup(e) {
   try {
     if (file.size > 5_000_000) throw Error("Use a backup smaller than 5 MB.");
     const incoming = JSON.parse(await file.text());
-    if (
-      incoming.version !== 1 ||
-      !Array.isArray(incoming.records) ||
-      !Array.isArray(incoming.checkins)
-    )
-      throw Error("Choose an Equilibrium JSON export.");
-    for (const r of incoming.records) {
-      if (
-        !r ||
-        typeof r.id !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(r.occurredAt) ||
-        typeof r.createdAt !== "string" ||
-        (r.tags != null &&
-          (!Array.isArray(r.tags) || r.tags.some((t) => typeof t !== "string")))
-      )
-        throw Error("This backup contains an invalid record.");
-      for (const k of ["intensity", "recoveryMinutes"])
-        if (
-          r[k] != null &&
-          (typeof r[k] !== "number" || !Number.isFinite(r[k]) || r[k] < 0)
-        )
-          throw Error("This backup contains invalid numbers.");
-      for (const k of [
-        "narrative",
-        "title",
-        "context",
-        "trigger",
-        "response",
-        "emotion",
-        "responseGoal",
-        "regulationAttempt",
-      ])
-        if (r[k] != null && typeof r[k] !== "string")
-          throw Error("This backup contains an invalid field.");
-    }
-    if (
-      incoming.checkins.some(
-        (d) => typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d),
-      )
-    )
-      throw Error("Invalid check-in dates.");
+    validateBackup(incoming);
+    const fresh = newBackupRecords(data.records, incoming).length;
+    const skipped = incoming.records.length - fresh;
     modal(
       "Import this backup?",
-      `Merge ${incoming.records.length} moments. Existing moments with the same ID will be kept. Existing practice notes stay; empty notes are filled from the backup.`,
+      `Merge ${plural(fresh, "new moment")}.${skipped ? ` ${plural(skipped, "moment")} already saved or repeated in the file will be skipped.` : ""} Existing practice notes stay; empty notes are filled from the backup.`,
       "Merge backup",
       () => {
-        const ids = new Set(data.records.map((r) => r.id));
-        data.records.push(
-          ...incoming.records.filter((r) => !ids.has(r.id)).map(migrateRecord),
-        );
-        data.checkins = [...new Set([...data.checkins, ...incoming.checkins])];
-        if (!data.goal && typeof incoming.goal === "string")
-          data.goal = incoming.goal;
-        if (!data.practice && typeof incoming.practice === "string")
-          data.practice = incoming.practice;
+        data = mergeBackup(data, incoming);
         if (persist()) {
           render();
           toast("Backup imported.");
