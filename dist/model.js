@@ -289,3 +289,97 @@ export const FIELD_LABELS = {
   followUp: "Follow-up",
   tagsText: "Tags",
 };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const BACKUP_TEXT_FIELDS = [
+  "narrative",
+  "title",
+  "context",
+  "trigger",
+  "response",
+  "emotion",
+  "responseGoal",
+  "regulationAttempt",
+];
+// Throws an Error with a user-facing message if `incoming` is not a valid
+// Equilibrium export.
+export function validateBackup(incoming) {
+  if (
+    !incoming ||
+    incoming.version !== 1 ||
+    !Array.isArray(incoming.records) ||
+    !Array.isArray(incoming.checkins)
+  )
+    throw Error("Choose an Equilibrium JSON export.");
+  for (const r of incoming.records) {
+    if (
+      !r ||
+      typeof r.id !== "string" ||
+      !r.id ||
+      !DATE_RE.test(r.occurredAt) ||
+      typeof r.createdAt !== "string" ||
+      (r.tags != null &&
+        (!Array.isArray(r.tags) || r.tags.some((t) => typeof t !== "string")))
+    )
+      throw Error("This backup contains an invalid record.");
+    for (const k of ["intensity", "recoveryMinutes"])
+      if (
+        r[k] != null &&
+        (typeof r[k] !== "number" || !Number.isFinite(r[k]) || r[k] < 0)
+      )
+        throw Error("This backup contains invalid numbers.");
+    for (const k of BACKUP_TEXT_FIELDS)
+      if (r[k] != null && typeof r[k] !== "string")
+        throw Error("This backup contains an invalid field.");
+  }
+  if (incoming.checkins.some((d) => typeof d !== "string" || !DATE_RE.test(d)))
+    throw Error("Invalid check-in dates.");
+}
+// Moments from the backup that are not already present, in file order. An ID
+// already saved, or repeated within the file, keeps its first copy.
+export function newBackupRecords(existing, incoming) {
+  const ids = new Set(existing.map((r) => r.id));
+  return incoming.records.filter((r) => {
+    if (ids.has(r.id)) return false;
+    ids.add(r.id);
+    return true;
+  });
+}
+// Returns the merged data; does not mutate `data`.
+export function mergeBackup(data, incoming) {
+  return {
+    ...data,
+    records: [
+      ...data.records,
+      ...newBackupRecords(data.records, incoming).map(migrateRecord),
+    ],
+    checkins: [...new Set([...data.checkins, ...incoming.checkins])],
+    goal:
+      !data.goal && typeof incoming.goal === "string" ? incoming.goal : data.goal,
+    practice:
+      !data.practice && typeof incoming.practice === "string"
+        ? incoming.practice
+        : data.practice,
+  };
+}
+// What the SOS breathe / step-away card shows at a given moment. The end time
+// is fixed when the exercise starts, so a re-render (e.g. changing the script
+// mid-exercise) never moves the countdown or the "return around" time.
+export const EXERCISE_SECONDS = { breathing: 60, away: 600 };
+export function exerciseStatus(mode, endsAt, now = Date.now()) {
+  const duration = EXERCISE_SECONDS[mode];
+  if (!duration || !Number.isFinite(endsAt)) return null;
+  const left = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  if (!left)
+    return { done: true, left: 0, label: "Done. Choose your next step.", timer: "Take your time." };
+  return {
+    done: false,
+    left,
+    label:
+      mode === "breathing"
+        ? (duration - left) % 10 < 4
+          ? "Breathe in, gently"
+          : "Breathe out, gently"
+        : "Give yourself some space",
+    timer: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} remaining`,
+  };
+}

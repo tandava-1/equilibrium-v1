@@ -14,6 +14,11 @@ import {
   toHash,
   migrateRecord,
   FIELD_LABELS,
+  validateBackup,
+  newBackupRecords,
+  mergeBackup,
+  exerciseStatus,
+  EXERCISE_SECONDS,
 } from "./model.js";
 import { extractIncidentStub } from "./ai.js";
 const $ = (s) => document.querySelector(s),
@@ -337,7 +342,7 @@ function sos() {
     ["GET CURIOUS", "Can you help me understand what you mean?"],
   ];
   const script = scripts[state.script || 0];
-  return `<div class="sos-page">${state.sosMode === "outcome" ? `<div class="eyebrow">AFTER YOUR PAUSE</div><h1>How did it go?</h1><p>Choose what fits. You can skip this.</p><div class="choice-stack"><button class="choice" data-sos-outcome="paused">I paused before responding</button><button class="choice" data-sos-outcome="regret">I said something I regret</button><button class="choice" data-sos-outcome="unknown">Still in it, not now</button></div><button class="text-button" data-nav="home">Skip for now</button>` : state.sosMode === "saved" ? `<div class="eyebrow">A MOMENT OF AWARENESS</div><h1>Your check-in is saved.</h1><p>Your answers stay as you reported them. Unknown details remain unanswered.</p><button class="btn" data-action="new">Tell me what happened ${icon("arrow")}</button><button class="text-button" data-nav="home">Return to my space</button>` : `<div class="eyebrow">RIGHT NOW</div><h1>You can step back.</h1><p>Say this, then step away if you need to.</p><section class="card script-card"><div class="eyebrow">${script[0]} · ${(state.script || 0) + 1} OF 3</div><blockquote>“${script[1]}”</blockquote><div class="script-controls"><button class="text-button" data-action="script-prev" aria-label="Previous script">←</button><span>${scripts.map((_, i) => (i === (state.script || 0) ? "●" : "○")).join(" ")}</span><button class="text-button" data-action="script-next" aria-label="Next script">→</button></div></section>${!state.demo && data.goal ? `<p class="intention">Your intention: ${esc(data.goal)}</p>` : ""}<div class="sos-options"><button class="card" data-action="breathe">${icon("leaf")}<span>Breathe<small>1 minute</small></span></button><button class="card" data-action="ground">${icon("sun")}<span>Ground<small>5–4–3–2–1</small></span></button><button class="card" data-action="away">${icon("arrow")}<span>Step away<small>10 minutes</small></span></button></div>${state.sosMode === "grounding" ? `<section class="card exercise"><div class="eyebrow">GROUNDING · ${(state.groundStep || 0) + 1} OF 5</div><h2 aria-live="polite">${["Name 5 things you can see.", "Notice 4 things you can feel.", "Listen for 3 things you can hear.", "Notice 2 things you can smell.", "Notice 1 taste, or take a comfortable breath."][state.groundStep || 0]}</h2><div class="actions"><button class="btn secondary" data-action="sos-stop">Stop</button><button class="btn" data-action="ground-next">${state.groundStep === 4 ? "Done" : "Next"}</button></div></section>` : ["breathing", "away"].includes(state.sosMode) ? `<section class="card exercise"><h2 id="exercise-label">${state.sosMode === "breathing" ? "Breathe comfortably" : "Give yourself some space"}</h2><p id="exercise-timer" role="timer">${state.sosMode === "breathing" ? "One minute, at your own pace" : "Return when you feel ready"}</p><p>${state.sosMode === "breathing" ? "Stop if the pace feels uncomfortable." : `You can return around ${new Date(Date.now() + 600000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`}</p><button class="btn secondary" data-action="sos-stop">Stop</button></section>` : ""}<button class="btn secondary full-width" data-action="sos-done">I’m done — check in ${icon("check")}</button>`}<aside class="crisis-bar"><strong>In danger, or might hurt yourself or someone else?</strong><span>Move to safety if possible. Contact local emergency services or a trusted person now.</span></aside></div>`;
+  return `<div class="sos-page">${state.sosMode === "outcome" ? `<div class="eyebrow">AFTER YOUR PAUSE</div><h1>How did it go?</h1><p>Choose what fits. You can skip this.</p><div class="choice-stack"><button class="choice" data-sos-outcome="paused">I paused before responding</button><button class="choice" data-sos-outcome="regret">I said something I regret</button><button class="choice" data-sos-outcome="unknown">Still in it, not now</button></div><button class="text-button" data-nav="home">Skip for now</button>` : state.sosMode === "saved" ? `<div class="eyebrow">A MOMENT OF AWARENESS</div><h1>Your check-in is saved.</h1><p>Your answers stay as you reported them. Unknown details remain unanswered.</p><button class="btn" data-action="new">Tell me what happened ${icon("arrow")}</button><button class="text-button" data-nav="home">Return to my space</button>` : `<div class="eyebrow">RIGHT NOW</div><h1>You can step back.</h1><p>Say this, then step away if you need to.</p><section class="card script-card"><div class="eyebrow">${script[0]} · ${(state.script || 0) + 1} OF 3</div><blockquote>“${script[1]}”</blockquote><div class="script-controls"><button class="text-button" data-action="script-prev" aria-label="Previous script">←</button><span>${scripts.map((_, i) => (i === (state.script || 0) ? "●" : "○")).join(" ")}</span><button class="text-button" data-action="script-next" aria-label="Next script">→</button></div></section>${!state.demo && data.goal ? `<p class="intention">Your intention: ${esc(data.goal)}</p>` : ""}<div class="sos-options"><button class="card" data-action="breathe">${icon("leaf")}<span>Breathe<small>1 minute</small></span></button><button class="card" data-action="ground">${icon("sun")}<span>Ground<small>5–4–3–2–1</small></span></button><button class="card" data-action="away">${icon("arrow")}<span>Step away<small>10 minutes</small></span></button></div>${state.sosMode === "grounding" ? `<section class="card exercise"><div class="eyebrow">GROUNDING · ${(state.groundStep || 0) + 1} OF 5</div><h2 aria-live="polite">${["Name 5 things you can see.", "Notice 4 things you can feel.", "Listen for 3 things you can hear.", "Notice 2 things you can smell.", "Notice 1 taste, or take a comfortable breath."][state.groundStep || 0]}</h2><div class="actions"><button class="btn secondary" data-action="sos-stop">Stop</button><button class="btn" data-action="ground-next">${state.groundStep === 4 ? "Done" : "Next"}</button></div></section>` : ["breathing", "away"].includes(state.sosMode) ? `<section class="card exercise">${((ex) => `<h2 id="exercise-label">${ex ? ex.label : state.sosMode === "breathing" ? "Breathe comfortably" : "Give yourself some space"}</h2><p id="exercise-timer" role="timer">${ex ? ex.timer : state.sosMode === "breathing" ? "One minute, at your own pace" : "Return when you feel ready"}</p>`)(exerciseStatus(state.sosMode, state.exerciseEndsAt))}<p>${state.sosMode === "breathing" ? "Stop if the pace feels uncomfortable." : `You can return around ${new Date(state.exerciseEndsAt ?? Date.now() + 600000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`}</p><button class="btn secondary" data-action="sos-stop">Stop</button></section>` : ""}<button class="btn secondary full-width" data-action="sos-done">I’m done — check in ${icon("check")}</button>`}<aside class="crisis-bar"><strong>In danger, or might hurt yourself or someone else?</strong><span>Move to safety if possible. Contact local emergency services or a trusted person now.</span></aside></div>`;
 }
 const textField = (key, label, placeholder = "", wide = false) =>
   `<div class="field ${wide ? "span-2" : ""}"><label for="${key}">${label}</label><textarea id="${key}" name="${key}" maxlength="4000" placeholder="${placeholder}">${esc(state.draft[key])}</textarea></div>`;
@@ -1161,28 +1166,17 @@ function commitReflection() {
 function startExercise(type) {
   stopBreathing();
   state.sosMode = type === "breathe" ? "breathing" : "away";
+  state.exerciseEndsAt = Date.now() + EXERCISE_SECONDS[state.sosMode] * 1000;
   render();
   document.querySelector(".exercise")?.scrollIntoView({ block: "center" });
-  const duration = type === "breathe" ? 60 : 600,
-    end = Date.now() + duration * 1000;
   const tick = () => {
-    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     const label = $("#exercise-label"),
-      timer = $("#exercise-timer");
-    if (!label || !timer) return stopBreathing();
-    if (!left) {
-      stopBreathing();
-      label.textContent = "Done. Choose your next step.";
-      timer.textContent = "Take your time.";
-      return;
-    }
-    label.textContent =
-      type === "breathe"
-        ? (duration - left) % 10 < 4
-          ? "Breathe in, gently"
-          : "Breathe out, gently"
-        : "Give yourself some space";
-    timer.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} remaining`;
+      timer = $("#exercise-timer"),
+      status = exerciseStatus(state.sosMode, state.exerciseEndsAt);
+    if (!label || !timer || !status) return stopBreathing();
+    label.textContent = status.label;
+    timer.textContent = status.timer;
+    if (status.done) stopBreathing();
   };
   tick();
   breathing = setInterval(tick, 1000);
@@ -1242,61 +1236,15 @@ async function importBackup(e) {
   try {
     if (file.size > 5_000_000) throw Error("Use a backup smaller than 5 MB.");
     const incoming = JSON.parse(await file.text());
-    if (
-      incoming.version !== 1 ||
-      !Array.isArray(incoming.records) ||
-      !Array.isArray(incoming.checkins)
-    )
-      throw Error("Choose an Equilibrium JSON export.");
-    for (const r of incoming.records) {
-      if (
-        !r ||
-        typeof r.id !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(r.occurredAt) ||
-        typeof r.createdAt !== "string" ||
-        (r.tags != null &&
-          (!Array.isArray(r.tags) || r.tags.some((t) => typeof t !== "string")))
-      )
-        throw Error("This backup contains an invalid record.");
-      for (const k of ["intensity", "recoveryMinutes"])
-        if (
-          r[k] != null &&
-          (typeof r[k] !== "number" || !Number.isFinite(r[k]) || r[k] < 0)
-        )
-          throw Error("This backup contains invalid numbers.");
-      for (const k of [
-        "narrative",
-        "title",
-        "context",
-        "trigger",
-        "response",
-        "emotion",
-        "responseGoal",
-        "regulationAttempt",
-      ])
-        if (r[k] != null && typeof r[k] !== "string")
-          throw Error("This backup contains an invalid field.");
-    }
-    if (
-      incoming.checkins.some(
-        (d) => typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d),
-      )
-    )
-      throw Error("Invalid check-in dates.");
+    validateBackup(incoming);
+    const fresh = newBackupRecords(data.records, incoming).length;
+    const skipped = incoming.records.length - fresh;
     modal(
       "Import this backup?",
-      `Merge ${incoming.records.length} moments. Existing moments with the same ID will be kept. Existing practice notes stay; empty notes are filled from the backup.`,
+      `Merge ${plural(fresh, "new moment")}.${skipped ? ` ${plural(skipped, "moment")} already saved or repeated in the file will be skipped.` : ""} Existing practice notes stay; empty notes are filled from the backup.`,
       "Merge backup",
       () => {
-        const ids = new Set(data.records.map((r) => r.id));
-        data.records.push(
-          ...incoming.records.filter((r) => !ids.has(r.id)).map(migrateRecord),
-        );
-        data.checkins = [...new Set([...data.checkins, ...incoming.checkins])];
-        if (!data.goal && typeof incoming.goal === "string")
-          data.goal = incoming.goal;
-        if (!data.practice && typeof incoming.practice === "string")
-          data.practice = incoming.practice;
+        data = mergeBackup(data, incoming);
         if (persist()) {
           render();
           toast("Backup imported.");

@@ -54,3 +54,7 @@ Constructive-response rate uses incidents with a response goal and explicit yes/
 ## Network access
 
 The development server defaults to loopback. Use `HOST=0.0.0.0 npm start` only when you want other devices on your local network to reach it. Hosted deployments serve the files in `dist/` over HTTPS. Browser data does not automatically move between local and hosted origins; use export/import.
+
+## Native iOS app
+
+The native SwiftUI companion is in [`ios/`](ios/README.md). Open `ios/Equilibrium.xcodeproj` in Xcode to run on an iPhone simulator or a device signed with your Apple development team.
