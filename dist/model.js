@@ -361,3 +361,25 @@ export function mergeBackup(data, incoming) {
         : data.practice,
   };
 }
+// What the SOS breathe / step-away card shows at a given moment. The end time
+// is fixed when the exercise starts, so a re-render (e.g. changing the script
+// mid-exercise) never moves the countdown or the "return around" time.
+export const EXERCISE_SECONDS = { breathing: 60, away: 600 };
+export function exerciseStatus(mode, endsAt, now = Date.now()) {
+  const duration = EXERCISE_SECONDS[mode];
+  if (!duration || !Number.isFinite(endsAt)) return null;
+  const left = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  if (!left)
+    return { done: true, left: 0, label: "Done. Choose your next step.", timer: "Take your time." };
+  return {
+    done: false,
+    left,
+    label:
+      mode === "breathing"
+        ? (duration - left) % 10 < 4
+          ? "Breathe in, gently"
+          : "Breathe out, gently"
+        : "Give yourself some space",
+    timer: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} remaining`,
+  };
+}
