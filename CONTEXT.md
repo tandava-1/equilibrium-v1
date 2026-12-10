@@ -2,7 +2,7 @@
 
 ## Current state
 
-_Last updated 2026-12-10 07:58 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
+_Last updated 2026-12-10 23:08 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
 
 **What it is.** A local-only reflection app for noticing and handling
 triggered moments. An "I'm triggered" SOS entry (scripts, one-minute
@@ -34,7 +34,9 @@ and local `main` is stale at the initial commit.
 local `feat/equilibrium-mobile-mvp` (which includes the unpushed CONTEXT.md
 commit), with a draft PR into that branch. It holds the iOS app and README
 pointer, a fix for two flaky UI tests, the web import dedupe fix, and UI
-tests that start from empty sandboxed data. Nothing uncommitted remains.
+tests that start from empty sandboxed data, a competitor pass, and a fix
+for the web step-away timer. All pushed (the 10 Dec 07:58 push that was
+blocked went through at 22:45). Nothing uncommitted remains.
 
 **Folder map.**
 
@@ -44,11 +46,11 @@ equilibrium-v1/
 ├── dist/          the web app source: app.js (UI), model.js (data, routes),
 │                  ai.js (local rule-based extractor, not AI), styles.css
 ├── server.mjs     loopback static server with strict CSP
-├── tests/         node:test suites (23 cases)
+├── tests/         node:test suites (27 cases)
 ├── ios/           SwiftUI app + XcodeGen project.yml (on the away branch)
 ├── docs/
 │   ├── engineering/IMPLEMENTATION.md   schema v2 and the UX decisions applied
-│   ├── product/   empty
+│   ├── product/research/2026-12-competitors.md   competitor pass
 │   └── design/    empty
 └── .github/workflows/test.yml   npm test + syntax check on PRs and main
 ```
@@ -76,7 +78,9 @@ audits. The app must not be relied on to detect or manage emergencies.
 - The UX handoff and mockups the build was based on aren't in the repo; they
   would belong in `docs/design/`.
 
-**Next.** Review the away PR; competitor pass on emotion-regulation apps.
+**Next.** Review the away PR. Decide on the four ideas in
+`docs/product/research/2026-12-competitors.md` (therapist printout, SOS by
+named state, iOS step-away timer, pattern view).
 The simulator still holds 27 old test moments in its real app data; delete
 the app from the simulator to clear them if wanted.
 
@@ -155,3 +159,18 @@ name per run) so no files pile up. Real data checked before and after:
 27 moments both times. Old test moments were left alone, not deleted.
 **Next:** Competitor pass on emotion-regulation apps (backlog item 3).
 
+### 2026-12-10 23:08 IST — Claude Code (Opus 5.5) · Shivank's Mac mini
+**Changed:** Away-run slice on `away/2026-12-equilibrium`. Pushed the two
+commits that were blocked on 10 Dec morning. Competitor pass in
+`docs/product/research/2026-12-competitors.md` (Headspace SOS, Calm, Finch,
+Bearable, DBT Coach and diary-card apps, How We Feel; sourced). Fixed the web
+SOS step-away timer: changing the script mid-exercise redrew the page, which
+moved "You can return around" later each tap and briefly reset the
+countdown. End time now kept in state; `exerciseStatus()` in `model.js`
+drives render and tick; 4 tests (`tests/sos-exercise.test.mjs`), npm test
+27/27, syntax check passes.
+**Decided:** Every idea from the pass needs a product call, so all four went
+to the away-run questions instead of being built. No browser check: the
+preview tool only reads the shared launch config, which isn't edited
+unattended. iOS step-away has no timer at all; parity left as a question.
+**Next:** Shivank picks from the four ideas.
