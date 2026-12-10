@@ -103,3 +103,40 @@ struct Backup: Codable { var records: [Moment] }
     }
   }
 }
+
+/// Where the app keeps its data. Normally the real places: the moments file in
+/// Documents and `UserDefaults.standard` for the draft and intention.
+///
+/// UI tests launch with `--ui-test-sandbox`, which moves both somewhere the
+/// user's data never is: a file under the temporary directory and a separate
+/// defaults suite. Adding `--ui-test-reset` empties that sandbox first, so a
+/// test starts from nothing; a relaunch without it keeps what the test saved.
+struct DataLocation {
+  static let sandboxArgument = "--ui-test-sandbox"
+  static let resetArgument = "--ui-test-reset"
+  static let sandboxSuite = "equilibrium.ui-test"
+
+  /// `nil` means the Store's default file in Documents.
+  let storeURL: URL?
+  let defaults: UserDefaults
+
+  init(arguments: [String], temporaryDirectory: URL = FileManager.default.temporaryDirectory) {
+    guard arguments.contains(Self.sandboxArgument),
+      let suite = UserDefaults(suiteName: Self.sandboxSuite)
+    else {
+      storeURL = nil
+      defaults = .standard
+      return
+    }
+    let url = temporaryDirectory.appending(path: "equilibrium-ui-test.json")
+    if arguments.contains(Self.resetArgument) {
+      try? FileManager.default.removeItem(at: url)
+      suite.removePersistentDomain(forName: Self.sandboxSuite)
+    }
+    storeURL = url
+    defaults = suite
+  }
+
+  /// Resolved once per launch, before the Store is created.
+  @MainActor static let current = DataLocation(arguments: ProcessInfo.processInfo.arguments)
+}

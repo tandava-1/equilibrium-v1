@@ -1,6 +1,15 @@
 import XCTest
 
 final class FlowTests: XCTestCase {
+  /// The app with its data moved to the UI-test sandbox. `fresh` empties the
+  /// sandbox at launch, so each test starts with no moments, draft or
+  /// intention and never touches the simulator's real app data.
+  func makeApp(fresh: Bool) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["--ui-test-sandbox"] + (fresh ? ["--ui-test-reset"] : [])
+    return app
+  }
+
   func openReflection(_ app: XCUIApplication) {
     let field = app.descendants(matching: .any)["reflection.narrative"].firstMatch
     let button = app.buttons["Reflect on a moment"]
@@ -35,7 +44,7 @@ final class FlowTests: XCTestCase {
   }
 
   func testHomeSOSAndProgress() {
-    let app = XCUIApplication()
+    let app = makeApp(fresh: true)
     app.launch()
     XCTAssertTrue(app.buttons["Reflect on a moment"].waitForExistence(timeout: 10))
     select(app, tab: "SOS", until: app.staticTexts["You can pause here."])
@@ -45,22 +54,31 @@ final class FlowTests: XCTestCase {
     app.buttons["Save this pause"].tap()
     XCTAssertTrue(app.buttons["Pause saved"].waitForExistence(timeout: 5))
     select(app, tab: "Progress", until: app.staticTexts["Moments noticed"])
+    // Fresh data, so the pause just saved is the only moment.
+    // SwiftUI reads the row as one element labelled "Moments noticed, 1".
+    XCTAssertTrue(
+      app.staticTexts["Moments noticed, 1"].exists, "Expected exactly 1 moment from fresh data")
     let screenshot = XCTAttachment(screenshot: app.screenshot())
     screenshot.lifetime = .keepAlways
     add(screenshot)
   }
   func testReflectionDraftSurvivesRelaunch() {
-    let app = XCUIApplication()
+    var app = makeApp(fresh: true)
     app.launch()
     app.tabBars.buttons["Home"].tap()
     openReflection(app)
     let field = app.descendants(matching: .any)["reflection.narrative"].firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 5))
+    XCTAssertFalse(
+      (field.value as? String ?? "").contains("A simulator reflection"),
+      "Fresh data should not carry a draft from an earlier run")
     focus(field)
     field.typeText(" A simulator reflection")
     app.buttons["Close"].tap()
     app.buttons["Keep draft and close"].tap()
     app.terminate()
+    // Same sandbox, not reset: the draft must still be there.
+    app = makeApp(fresh: false)
     app.launch()
     openReflection(app)
     XCTAssertTrue(app.descendants(matching: .any)["reflection.narrative"].firstMatch.waitForExistence(timeout: 5))

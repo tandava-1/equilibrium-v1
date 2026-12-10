@@ -4,8 +4,13 @@ import UniformTypeIdentifiers
 private let forest = Color(red: 0.20, green: 0.37, blue: 0.29)
 
 @main struct EquilibriumApp: App {
-  @StateObject private var store = Store()
-  var body: some Scene { WindowGroup { RootView().environmentObject(store).tint(forest) } }
+  @StateObject private var store = Store(url: DataLocation.current.storeURL)
+  var body: some Scene {
+    WindowGroup {
+      RootView().environmentObject(store).defaultAppStorage(DataLocation.current.defaults)
+        .tint(forest)
+    }
+  }
 }
 struct RootView: View {
   @EnvironmentObject var store: Store
@@ -434,8 +439,8 @@ struct SettingsView: View {
       ) {
         Button("Delete all", role: .destructive) {
           if store.commit([]) {
-            UserDefaults.standard.removeObject(forKey: "reflectionDraft")
-            UserDefaults.standard.removeObject(forKey: "intention")
+            DataLocation.current.defaults.removeObject(forKey: "reflectionDraft")
+            DataLocation.current.defaults.removeObject(forKey: "intention")
           }
         }
       }

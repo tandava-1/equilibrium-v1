@@ -10,6 +10,8 @@ Core web reflection fields import through Settings. Additional web fields and pr
 
 Sources are under `Equilibrium/`; `project.yml` regenerates the checked-in Xcode project using XcodeGen. Tests cover median/zero, SOS deduplication, optional fields, persistence/merge, and corrupt-file preservation.
 
+UI tests launch with `--ui-test-sandbox` (data in a temp file and a separate defaults suite, never the real moments, draft or intention) and `--ui-test-reset` (empty that sandbox first), so every test starts from no data and runs don't pile up moments in the simulator.
+
 ```sh
 xcodebuild -project Equilibrium.xcodeproj -scheme Equilibrium -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test CODE_SIGNING_ALLOWED=NO
 ```
