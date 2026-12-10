@@ -2,7 +2,7 @@
 
 ## Current state
 
-_Last updated 2026-12-09 17:05 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
+_Last updated 2026-12-10 07:58 IST by Claude Code (Opus 5.5) · Shivank's Mac mini_
 
 **What it is.** A local-only reflection app for noticing and handling
 triggered moments. An "I'm triggered" SOS entry (scripts, one-minute
@@ -33,7 +33,8 @@ and local `main` is stale at the initial commit.
 **Away run (8–11 Dec 2026).** Branch `away/2026-12-equilibrium`, cut from
 local `feat/equilibrium-mobile-mvp` (which includes the unpushed CONTEXT.md
 commit), with a draft PR into that branch. It holds the iOS app and README
-pointer, a fix for two flaky UI tests, and the web import dedupe fix. Nothing uncommitted remains.
+pointer, a fix for two flaky UI tests, the web import dedupe fix, and UI
+tests that start from empty sandboxed data. Nothing uncommitted remains.
 
 **Folder map.**
 
@@ -55,8 +56,10 @@ equilibrium-v1/
 **Done.** Web MVP from the UX handoff and three concept mockups (capture,
 SOS, progress), schema v2 with provenance and confirmation, 23 tests, CI.
 Backup import dedupes IDs within one file (web, 9 Dec; iOS already did).
-Native iOS first version: 5 model tests + 2 UI tests, all green on the
-iPhone 17 Pro simulator (6 consecutive runs, 9 Dec).
+Native iOS first version: 8 model tests + 2 UI tests, all green on the
+iPhone 17 Pro simulator (3 consecutive runs, 10 Dec). UI tests run in a
+data sandbox (`--ui-test-sandbox`, `--ui-test-reset`; see `ios/README.md`)
+and never touch the simulator's real app data.
 
 **Deliberately out.** Remote extraction or model choice, automated safety
 classification, region-specific crisis numbers and call actions, four-week
@@ -67,16 +70,15 @@ audits. The app must not be relied on to detect or manage emergencies.
 - The away PR targets `feat/equilibrium-mobile-mvp`, which is already merged
   into `main`. To land it, retarget the PR to `main` (it will also carry the
   CONTEXT.md commit `ee00f51`).
-- iOS UI tests don't clear stored data between runs, so the simulator
-  accumulates test moments (22 after this run's reruns).
 - Nightly review flagged, not fixed: `app.js` (about 1,340 lines) has no tests beyond a syntax check.
 - What "Partly" should mean for goal alignment (left out until defined).
 - Which region's crisis resources to show.
 - The UX handoff and mockups the build was based on aren't in the repo; they
   would belong in `docs/design/`.
 
-**Next.** Review the away PR; reset app data in UI tests (launch argument);
-competitor pass on emotion-regulation apps.
+**Next.** Review the away PR; competitor pass on emotion-regulation apps.
+The simulator still holds 27 old test moments in its real app data; delete
+the app from the simulator to clear them if wanted.
 
 ## Log
 
@@ -135,3 +137,21 @@ IDs are now rejected, matching iOS. Not checked in a browser: the preview
 tool only reads the shared `~/.claude/launch.json`, which the unattended run
 did not edit.
 **Next:** UI tests start from empty data (launch argument).
+
+### 2026-12-10 07:58 IST — Claude Code (Opus 5.5) · Shivank's Mac mini
+**Changed:** Away-run slice, on `away/2026-12-equilibrium` (79a6160). New
+`DataLocation` in `ios/Equilibrium/Model.swift`: with `--ui-test-sandbox`
+the moments file goes to `tmp/equilibrium-ui-test.json` and `@AppStorage`
+(draft, intention) to the `equilibrium.ui-test` defaults suite; with
+`--ui-test-reset` both are emptied at launch. `App.swift` uses it for the
+Store, `.defaultAppStorage`, and Delete all. `FlowTests` launch fresh; the
+draft test relaunches without reset. SOS test now asserts exactly 1 moment
+on Progress, and the draft test asserts no leftover draft. 3 new unit
+tests. iOS 8 + 2 green, 3 consecutive full runs; npm test 23/23.
+**Decided:** Launch arguments rather than a separate test build or wiping
+the real container, so normal launches are untouched and nothing needs
+the simulator reset. A fixed sandbox name plus a reset flag (not a fresh
+name per run) so no files pile up. Real data checked before and after:
+27 moments both times. Old test moments were left alone, not deleted.
+**Next:** Competitor pass on emotion-regulation apps (backlog item 3).
+
